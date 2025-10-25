@@ -1,0 +1,53 @@
+.form-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 16px;
+
+  .span-2 {
+    grid-column: span 2;
+  }
+}
+
+.actions {
+  display: flex;
+  gap: 12px;
+  justify-content: flex-start;
+  align-items: center;
+}
+
+.error {
+  color: #d32f2f;
+  font-weight: 500;
+}
+
+.list-actions {
+  display: flex;
+  gap: 12px;
+  align-items: center;
+  padding: 8px 0 16px;
+
+  .search {
+    flex: 1 1 auto;
+  }
+}
+
+.table-wrap {
+  overflow: auto;
+}
+
+.bold {
+  font-weight: 600;
+}
+
+.subtle {
+  font-size: 12px;
+  color: rgba(0,0,0,0.54);
+}
+
+.nowrap {
+  white-space: nowrap;
+}
+
+.w-0 {
+  width: 0;
+}

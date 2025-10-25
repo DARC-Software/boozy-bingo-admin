@@ -1,0 +1,162 @@
+<mat-card>
+  <mat-card-title>Create Group</mat-card-title>
+  <mat-card-subtitle>Creates a PARTY (GROUP) and its group_profile</mat-card-subtitle>
+
+  @if (isCreating()) { <div><mat-progress-bar mode="indeterminate"></mat-progress-bar></div> }
+
+  <form [formGroup]="form" (ngSubmit)="submit()" class="form-grid">
+    <mat-form-field appearance="outline" class="span-2">
+      <mat-label>Display Name *</mat-label>
+      <input matInput formControlName="displayName" placeholder="Neon Beats" />
+      @if (form.controls.displayName.hasError('required')) { <mat-error>Required</mat-error> }
+    </mat-form-field>
+
+    <mat-form-field appearance="outline" class="span-2">
+      <mat-label>Group Name *</mat-label>
+      <input matInput formControlName="groupName" placeholder="Neon Beats" />
+      @if (form.controls.groupName.hasError('required')) { <mat-error>Required</mat-error> }
+    </mat-form-field>
+
+    <mat-form-field appearance="outline" class="span-2">
+      <mat-label>Bio</mat-label>
+      <textarea matInput rows="3" formControlName="bio"></textarea>
+    </mat-form-field>
+
+    <mat-form-field appearance="outline" class="span-2">
+      <mat-label>Avatar URL</mat-label>
+      <input matInput formControlName="avatarUrl" placeholder="https://..." />
+    </mat-form-field>
+
+    <mat-form-field appearance="outline">
+      <mat-label>Instagram</mat-label>
+      <input matInput formControlName="instagram" />
+    </mat-form-field>
+
+    <mat-form-field appearance="outline">
+      <mat-label>TikTok</mat-label>
+      <input matInput formControlName="tiktok" />
+    </mat-form-field>
+
+    <mat-form-field appearance="outline">
+      <mat-label>Facebook</mat-label>
+      <input matInput formControlName="facebook" />
+    </mat-form-field>
+
+    <div class="actions span-2">
+      <button mat-flat-button color="primary" type="submit" [disabled]="form.invalid || isCreating()">Create Group</button>
+    </div>
+  </form>
+</mat-card>
+
+<mat-card>
+  <mat-card-title>Groups</mat-card-title>
+  <mat-card-subtitle>All groups. Expand a row to manage members.</mat-card-subtitle>
+
+  <div class="list-actions">
+    <mat-form-field appearance="outline" class="search">
+      <mat-label>Search groups</mat-label>
+      <input matInput (input)="search.set($any($event.target).value)" placeholder="name, slug..." />
+    </mat-form-field>
+    <button mat-stroked-button (click)="groupService.loadGroups()" matTooltip="Reload from server">
+      <mat-icon>refresh</mat-icon>
+      Refresh
+    </button>
+  </div>
+
+  @if (isLoading()) { <div><mat-progress-bar mode="indeterminate"></mat-progress-bar></div> }
+
+  @if (!isLoading()) {
+    <div class="table-wrap">
+      <table mat-table [dataSource]="filteredGroups()" class="mat-elevation-z1">
+        <ng-container matColumnDef="displayName">
+          <th mat-header-cell *matHeaderCellDef> Display Name </th>
+          <td mat-cell *matCellDef="let g"><div class="bold">{{ g.displayName }}</div></td>
+        </ng-container>
+
+        <ng-container matColumnDef="slug">
+          <th mat-header-cell *matHeaderCellDef> Slug </th>
+          <td mat-cell *matCellDef="let g">{{ g.slug || '—' }}</td>
+        </ng-container>
+
+        <ng-container matColumnDef="actions">
+          <th mat-header-cell *matHeaderCellDef class="w-0"></th>
+          <td mat-cell *matCellDef="let g" class="nowrap">
+            <button mat-stroked-button (click)="toggleExpand(g.partyId)">
+              <mat-icon>group</mat-icon>
+              Manage
+            </button>
+          </td>
+        </ng-container>
+
+        <tr mat-header-row *matHeaderRowDef="displayedColumns; sticky: true"></tr>
+        <tr mat-row *matRowDef="let row; columns: displayedColumns;"></tr>
+
+        @for (g of filteredGroups(); track g.partyId) {
+          <tr class="detail-row" [class.expanded]="isExpanded(g.partyId)">
+            <td [attr.colspan]="displayedColumns.length">
+              <mat-expansion-panel [expanded]="isExpanded(g.partyId)">
+                <mat-expansion-panel-header>
+                  <mat-panel-title>Manage Members — {{ g.displayName }}</mat-panel-title>
+                </mat-expansion-panel-header>
+
+                <div class="member-add">
+                  <mat-form-field appearance="outline">
+                    <mat-label>Add person</mat-label>
+                    <mat-select #personSel>
+                      @for (p of peopleOptions(); track p.partyId) {
+                        <mat-option [value]="p.partyId">
+                          {{ p.displayName }} @if (p.stageName) { — {{ p.stageName }} }
+                        </mat-option>
+                      }
+                    </mat-select>
+                  </mat-form-field>
+
+                  <mat-form-field appearance="outline">
+                    <mat-label>Role (optional)</mat-label>
+                    <input matInput #roleInp />
+                  </mat-form-field>
+
+                  <button mat-flat-button color="primary"
+                          (click)="addMember(g.partyId, personSel.value ?? null, roleInp.value || null)">
+                    Add Member
+                  </button>
+                </div>
+
+                @let members = membersFor(g.partyId)();
+                @if (!members.length) {
+                  <div class="subtle">No members yet.</div>
+                } @else {
+                  <table class="members-table">
+                    <thead>
+                      <tr><th>Member</th><th>Role</th><th class="w-0"></th></tr>
+                    </thead>
+                    <tbody>
+                      @for (m of members; track m.memberPartyId) {
+                        <tr>
+                          <td>{{ m.memberDisplayName }}</td>
+                          <td>{{ m.role || '—' }}</td>
+                          <td class="nowrap">
+                            <button mat-icon-button matTooltip="Edit role" (click)="updateMemberRole(g.partyId, m)">
+                              <mat-icon>edit</mat-icon>
+                            </button>
+                            <button mat-icon-button color="warn" matTooltip="Remove" (click)="removeMember(g.partyId, m)">
+                              <mat-icon>delete</mat-icon>
+                            </button>
+                          </td>
+                        </tr>
+                      }
+                    </tbody>
+                  </table>
+                }
+              </mat-expansion-panel>
+            </td>
+          </tr>
+        }
+      </table>
+
+      @if (!filteredGroups().length && !isLoading()) {
+        <div class="empty">No groups found.</div>
+      }
+    </div>
+  }
+</mat-card>

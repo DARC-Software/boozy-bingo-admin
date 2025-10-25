@@ -1,0 +1,21 @@
+
+
+mat-toolbar {
+    position: relative;
+    z-index: 5;
+    height: 64px;
+    box-shadow: 1px 2px 3px rgb(1, 1, 1);
+
+    button {
+        border: none;
+        background: none;
+    }
+}
+
+.content {
+    padding: 24px;
+}
+
+mat-sidenav-container {
+    height: calc(100vh - 64px);
+}

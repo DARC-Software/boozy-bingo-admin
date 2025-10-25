@@ -1,0 +1,135 @@
+<!-- src/app/pages/venues/venues.html -->
+
+<mat-card>
+  <mat-card-title>Create Venue</mat-card-title>
+
+  @if (isCreating()) {
+    <div><mat-progress-bar mode="indeterminate"></mat-progress-bar></div>
+  }
+
+  <form [formGroup]="form" (ngSubmit)="submit()" class="form-grid">
+    <mat-form-field appearance="outline" class="span-2">
+      <mat-label>Name *</mat-label>
+      <input matInput formControlName="name" placeholder="The Blue Room" />
+      @if (form.controls.name.hasError('required')) { <mat-error>Name is required</mat-error> }
+    </mat-form-field>
+
+    <mat-form-field appearance="outline" class="span-2">
+      <mat-label>Address line 1 *</mat-label>
+      <input matInput formControlName="addressLine1" />
+      @if (form.controls.addressLine1.hasError('required')) { <mat-error>Required</mat-error> }
+    </mat-form-field>
+
+    <mat-form-field appearance="outline" class="span-2">
+      <mat-label>Address line 2</mat-label>
+      <input matInput formControlName="addressLine2" />
+    </mat-form-field>
+
+    <mat-form-field appearance="outline">
+      <mat-label>City *</mat-label>
+      <input matInput formControlName="city" />
+      @if (form.controls.city.hasError('required')) { <mat-error>Required</mat-error> }
+    </mat-form-field>
+
+    <mat-form-field appearance="outline">
+      <mat-label>State *</mat-label>
+      <input matInput formControlName="state" maxlength="2" />
+      @if (form.controls.state.hasError('required')) { <mat-error>Required</mat-error> }
+    </mat-form-field>
+
+    <mat-form-field appearance="outline">
+      <mat-label>Zip Code *</mat-label>
+      <input matInput formControlName="zipCode" />
+      @if (form.controls.zipCode.hasError('required')) { <mat-error>Required</mat-error> }
+    </mat-form-field>
+
+    <div class="actions span-2">
+      <button mat-flat-button color="primary" type="submit" [disabled]="form.invalid || isCreating()">Create Venue</button>
+    </div>
+  </form>
+</mat-card>
+
+<mat-card>
+  <mat-card-title>Venues</mat-card-title>
+
+  <div class="list-actions">
+    <mat-form-field appearance="outline" class="search">
+      <mat-label>Search venues</mat-label>
+      <input matInput (input)="search.set($any($event.target).value)" placeholder="name, address..." />
+    </mat-form-field>
+    <button mat-stroked-button (click)="refreshList()" matTooltip="Reload from server">
+      <mat-icon>refresh</mat-icon>
+      Refresh
+    </button>
+  </div>
+
+  @if (isLoading()) {
+    <div><mat-progress-bar mode="indeterminate"></mat-progress-bar></div>
+  }
+
+  @if (!isLoading()) {
+    <mat-accordion class="venues-accordion" multi>
+      <mat-expansion-panel
+        *ngFor="let v of filteredVenues(); trackBy: trackByVenueId"
+        (opened)="onPanelOpened(v.id)"
+        (closed)="onPanelClosed(v.id)">
+        <mat-expansion-panel-header>
+          <div class="venue-header">
+            <div class="title">{{ v.name }}</div>
+            <div class="sub">
+              {{ v.addressLine1 }}
+              @if (v.addressLine2) { <ng-container>, {{ v.addressLine2 }}</ng-container> },
+              {{ v.city }}, {{ v.state }} {{ v.zipCode }}
+            </div>
+          </div>
+          <span class="spacer"></span>
+          <div class="header-actions" (click)="$event.stopPropagation()">
+            <button mat-icon-button matTooltip="Edit venue" (click)="editVenue(v)">
+              <mat-icon>edit</mat-icon>
+            </button>
+            <button mat-icon-button color="warn" matTooltip="Delete venue" (click)="deleteVenue(v)">
+              <mat-icon>delete</mat-icon>
+            </button>
+          </div>
+        </mat-expansion-panel-header>
+
+        <div class="panel-content">
+          <div class="rooms-header">
+            <div class="h6">Rooms</div>
+            <span class="spacer"></span>
+            <button mat-stroked-button (click)="addRoom(v)">
+              <mat-icon>add</mat-icon>
+              Add room
+            </button>
+          </div>
+
+          @if (loadingRoomsFor(v.id)()) {
+            <mat-progress-bar mode="indeterminate"></mat-progress-bar>
+          }
+
+          <mat-list>
+            <mat-list-item *ngFor="let r of roomsFor(v.id)(); trackBy: trackByRoomId">
+              <div matListItemTitle>{{ r.name }}</div>
+              <div matListItemMeta>
+                <button mat-icon-button matTooltip="Rename" (click)="renameRoom(v, r)">
+                  <mat-icon>edit</mat-icon>
+                </button>
+                <button mat-icon-button color="warn" matTooltip="Delete" (click)="deleteRoom(v, r)">
+                  <mat-icon>delete</mat-icon>
+                </button>
+              </div>
+            </mat-list-item>
+          </mat-list>
+
+          @if (!(roomsFor(v.id)().length)) {
+            <div class="empty">No rooms yet.</div>
+          }
+        </div>
+      </mat-expansion-panel>
+    </mat-accordion>
+
+    @if (!filteredVenues().length) {
+      <div class="empty">No venues found.</div>
+    }
+  }
+</mat-card>

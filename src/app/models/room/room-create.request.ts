@@ -1,0 +1,1 @@
+export interface RoomCreateRequest { venueId: number; name: string; }

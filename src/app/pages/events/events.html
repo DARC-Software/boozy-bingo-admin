@@ -1,0 +1,110 @@
+<mat-card>
+  <mat-card-title>Create Event</mat-card-title>
+
+  @if (isMutating()) { <div><mat-progress-bar mode="indeterminate"></mat-progress-bar></div> }
+
+  <form [formGroup]="form" (ngSubmit)="submit()" class="form-grid">
+    <mat-form-field appearance="outline">
+      <mat-label>Venue *</mat-label>
+      <mat-select formControlName="venueId" (selectionChange)="onVenueChange()">
+        @for (v of venues(); track v.id) { <mat-option [value]="v.id">{{ v.name }}</mat-option> }
+      </mat-select>
+      @if (form.controls.venueId.hasError('required')) { <mat-error>Required</mat-error> }
+    </mat-form-field>
+
+    <mat-form-field appearance="outline">
+      <mat-label>Room *</mat-label>
+      <mat-select formControlName="roomId">
+        @for (r of roomsFor(form.value.venueId || 0)(); track r.id) { <mat-option [value]="r.id">{{ r.name }}</mat-option> }
+      </mat-select>
+      @if (form.controls.roomId.hasError('required')) { <mat-error>Required</mat-error> }
+    </mat-form-field>
+
+    <mat-form-field appearance="outline" class="span-2">
+      <mat-label>Title *</mat-label>
+      <input matInput formControlName="title" />
+      @if (form.controls.title.hasError('required')) { <mat-error>Required</mat-error> }
+    </mat-form-field>
+
+    <mat-form-field appearance="outline">
+      <mat-label>Start (local, ISO) *</mat-label>
+      <input matInput formControlName="startTimeLocal" placeholder="2025-05-01T20:00:00" />
+    </mat-form-field>
+
+    <mat-form-field appearance="outline">
+      <mat-label>End (local, ISO) *</mat-label>
+      <input matInput formControlName="endTimeLocal" placeholder="2025-05-01T22:00:00" />
+    </mat-form-field>
+
+    <mat-form-field appearance="outline">
+      <mat-label>Timezone *</mat-label>
+      <input matInput formControlName="timezone" placeholder="America/New_York" />
+    </mat-form-field>
+
+    <mat-form-field appearance="outline" class="span-2">
+      <mat-label>Description</mat-label>
+      <textarea matInput rows="3" formControlName="description"></textarea>
+    </mat-form-field>
+
+    <div class="actions span-2">
+      <button mat-flat-button color="primary" type="submit" [disabled]="form.invalid || isMutating()">Create Event</button>
+    </div>
+  </form>
+</mat-card>
+
+<mat-card>
+  <mat-card-title>Events by Venue</mat-card-title>
+
+  <div class="list-actions">
+    <mat-form-field appearance="outline" class="search">
+      <mat-label>Filter by title</mat-label>
+      <input matInput (input)="search.set($any($event.target).value)" />
+    </mat-form-field>
+
+    <mat-form-field appearance="outline">
+      <mat-label>Venue</mat-label>
+      <mat-select [value]="selectedVenueId()" (selectionChange)="reloadVenueEvents($event.value)">
+        @for (v of venues(); track v.id) { <mat-option [value]="v.id">{{ v.name }}</mat-option> }
+      </mat-select>
+    </mat-form-field>
+
+    <button mat-stroked-button (click)="reloadVenueEvents(selectedVenueId())">
+      <mat-icon>refresh</mat-icon>
+      Refresh
+    </button>
+  </div>
+
+  @if (isLoading()) { <div><mat-progress-bar mode="indeterminate"></mat-progress-bar></div> }
+
+  @if (!isLoading()) {
+    <div class="table-wrap">
+      <table mat-table [dataSource]="filteredEvents()" class="mat-elevation-z1">
+        <ng-container matColumnDef="title">
+          <th mat-header-cell *matHeaderCellDef> Title </th>
+          <td mat-cell *matCellDef="let e"><div class="bold">{{ e.title }}</div></td>
+        </ng-container>
+        <ng-container matColumnDef="when">
+          <th mat-header-cell *matHeaderCellDef> When </th>
+          <td mat-cell *matCellDef="let e">
+            {{ e.startTimeLocal }} — {{ e.endTimeLocal }} ({{ e.timezone }})
+          </td>
+        </ng-container>
+        <ng-container matColumnDef="room">
+          <th mat-header-cell *matHeaderCellDef> Venue/Room </th>
+          <td mat-cell *matCellDef="let e">{{ e.venueName || e.venueId }} / {{ e.roomName || e.roomId }}</td>
+        </ng-container>
+        <ng-container matColumnDef="actions">
+          <th mat-header-cell *matHeaderCellDef class="w-0"></th>
+          <td mat-cell *matCellDef="let e" class="nowrap">
+            <button mat-icon-button matTooltip="Edit title" (click)="editTitle(e.id, e.title)"><mat-icon>edit</mat-icon></button>
+            <button mat-icon-button color="warn" matTooltip="Delete" (click)="deleteEvent(e.id)"><mat-icon>delete</mat-icon></button>
+          </td>
+        </ng-container>
+        <tr mat-header-row *matHeaderRowDef="displayedColumns; sticky: true"></tr>
+        <tr mat-row *matRowDef="let row; columns: displayedColumns;"></tr>
+      </table>
+
+      @if (!filteredEvents().length) { <div class="empty">No events.</div> }
+    </div>
+  }
+</mat-card>
